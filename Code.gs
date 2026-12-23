@@ -39,7 +39,7 @@ var ATTENDANCE_API_URL = 'https://script.google.com/macros/s/AKfycbxiFjiaKoN0ukZ
 
 var DEFAULT_CONFIG = {
   title: '코이노스영생장로교회',
-  subtitle: 'KYSPC · NFC / QR Church Hub',
+  subtitle: 'KYSPC · Koinos Young Saeng Presbyterian Church',
   badge: 'WELCOME TO KYSPC',
   notice: ''
 };
