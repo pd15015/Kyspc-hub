@@ -2,7 +2,7 @@
  * KYSPC 교회 허브 — Google Sheets + Apps Script 웹앱
  *
  * 시트
- *  - Config     : key | value  (title, subtitle, badge, notice)
+ *  - Config     : key | value  (title, subtitle, badge, notice, links)
  *  - Apps       : ID | Title | Subtitle | Icon | Color | Url | Group | SortOrder | Active
  *  - NewMembers : ID | RegisteredAt | KoreanName | EnglishName | Phone | Birth | Gender | Email | Address | Dept | Service | Memo | MemberId | Status
  *  - Settings   : key | value  (admin_pin)
@@ -10,7 +10,7 @@
  * API (GET · POST 모두 지원, GET 에 callback=함수명 을 주면 JSONP)
  *  - ?api=list                                             → { ok, config, apps, services, depts, serverTime }
  *  - ?api=admin_list&pin=<PIN>                             → config + 모든 앱(숨김 포함)
- *  - ?api=saveConfig&pin=<PIN>&title=..&subtitle=..&badge=..&notice=..
+ *  - ?api=saveConfig&pin=<PIN>&title=..&subtitle=..&badge=..&notice=..&links=[{label,url},..]
  *  - ?api=saveApp&pin=<PIN>&id=..&title=..&subtitle=..&icon=..&color=..&url=..&group=main|more&sortOrder=..&active=true|false
  *  - ?api=deleteApp&pin=<PIN>&id=..
  *  - ?api=reorderApps&pin=<PIN>&id=..&dir=up|down
@@ -43,6 +43,13 @@ var DEFAULT_CONFIG = {
   badge: 'WELCOME TO KYSPC',
   notice: ''
 };
+
+/** 제목 아래 작은 아이콘 줄 (교회 홈페이지 · 오시는 길 · 교회 이메일). 관리자 화면이나 Config.links 에서 바꾼다. */
+var DEFAULT_LINKS = [
+  { label: '교회 홈페이지', url: 'https://kychurch.com' },
+  { label: '오시는 길', url: 'https://www.google.com/maps/search/?api=1&query=15015+Braddock+Rd+Centreville+VA+20120' },
+  { label: '교회 이메일', url: 'mailto:kyspc15015@gmail.com' }
+];
 
 /** 교인등록 폼의 부서·예배 선택지 (출석부 Settings.church_meta 의 예배 ID 와 같다). */
 var DEFAULT_DEPTS = ['장년부', '청년부', 'Youth', '유초등부', '유치부', '영유아부'];
@@ -83,7 +90,7 @@ function respond_(e, isGet) {
   var params = {};
   var p = (e && e.parameter) ? e.parameter : {};
   for (var k in p) {
-    if (p[k] !== '' && p[k] !== null && p[k] !== undefined) params[k] = p[k];
+    if (p[k] !== null && p[k] !== undefined) params[k] = p[k];
   }
   if (!isGet && e && e.postData && e.postData.contents) {
     var body = null;
@@ -208,14 +215,64 @@ function saveConfig_(params) {
       setConfigValue_(sheet, f.key, val);
     }
 
+    if (hasParam_(params, ['links', 'Links'])) {
+      var links = parseLinksConfig_(firstParam_(params, ['links', 'Links']));
+      conf.links = links;
+      setConfigValue_(sheet, 'links', JSON.stringify(links));
+    }
+
     return { ok: true, config: publicConfig_(conf) };
   } finally {
     try { lock.releaseLock(); } catch (e2) {}
   }
 }
 
+function parseLinksConfig_(raw) {
+  var list = [];
+  if (raw === undefined || raw === null || raw === '') return list;
+  if (Object.prototype.toString.call(raw) === '[object Array]') {
+    list = raw;
+  } else {
+    var s = String(raw).trim();
+    if (!s) return list;
+    if (s.charAt(0) === '[') {
+      try {
+        var arr = JSON.parse(s);
+        if (Object.prototype.toString.call(arr) === '[object Array]') list = arr;
+      } catch (err) { list = []; }
+    }
+    if (!list.length) {
+      var parts = s.split(/[\n;]+/);
+      for (var i = 0; i < parts.length; i++) {
+        var p = String(parts[i]).trim();
+        if (!p) continue;
+        var seg = p.split('|');
+        list.push({ label: seg[0], url: seg[1] });
+      }
+    }
+  }
+  var out = [];
+  for (var j = 0; j < list.length && out.length < 8; j++) {
+    var item = list[j];
+    if (!item || typeof item !== 'object') continue;
+    var label = String(item.label === undefined || item.label === null ? '' : item.label).replace(/\s+/g, ' ').trim().slice(0, 30);
+    var url = String(item.url === undefined || item.url === null ? '' : item.url).trim();
+    if (!url) continue;
+    if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) continue;
+    if (url.length > 400) continue;
+    out.push({ label: label || url, url: url });
+  }
+  return out;
+}
+
 function publicConfig_(conf) {
-  return { title: conf.title, subtitle: conf.subtitle, badge: conf.badge, notice: conf.notice };
+  return {
+    title: conf.title,
+    subtitle: conf.subtitle,
+    badge: conf.badge,
+    notice: conf.notice,
+    links: conf.links || []
+  };
 }
 
 /* ─────────────────────────  앱 카드(Apps)  ───────────────────────── */
@@ -522,6 +579,14 @@ function readConfig_() {
     }
     conf[name] = v;
   }
+
+  var rawLinks = map['links'];
+  var links = parseLinksConfig_(rawLinks);
+  if (rawLinks === undefined && !links.length) {
+    links = DEFAULT_LINKS.slice();
+    setConfigValue_(sheet, 'links', JSON.stringify(links));
+  }
+  conf.links = links;
   return conf;
 }
 
