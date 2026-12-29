@@ -8,8 +8,17 @@
  *  - Settings   : key | value  (admin_pin)
  *
  * API (GET · POST 모두 지원, GET 에 callback=함수명 을 주면 JSONP)
- *  - ?api=list                                             → { ok, config, apps, services, depts, serverTime }
- *  - ?api=admin_list&pin=<PIN>                             → config + 모든 앱(숨김 포함)
+ *  - ?api=list                                             → { ok, config, apps, services, depts, event, serverTime }
+ *  - ?api=admin_list&pin=<PIN>                             → config + 모든 앱(숨김 포함) + event 설정
+ *  - ?api=saveEvent&pin=<PIN>&mode=on|off&type=url|file&title=..&url=..&fileId=..&expiresAt=YYYY-MM-DDTHH:mm&redirectImmediate=1|0
+ *  - ?api=event_upload_start&pin=<PIN>&fileName=..&mimeType=..&size=..  → { uploadId, chunkSize } (Drive resumable 업로드 세션)
+ *  - ?api=event_upload_chunk&pin=<PIN>&uploadId=..&offset=..&data=<base64>  → 청크 전송(1MB 단위)
+ *  - ?api=deleteEventFile&pin=<PIN>&fileId=..              → 이벤트 폴더 안의 파일을 드라이브 휴지통으로
+ *
+ * 이벤트 바로가기 모드(Event Mode): Settings 시트의 event_* 키에 저장한다. mode=on 이고 유효하면
+ * 성도가 QR/NFC로 허브에 들어왔을 때 이벤트 화면(외부 링크 / 업로드 파일)을 먼저 보여 준다.
+ * 평소(mode=off 또는 종료 시간 경과)에는 아무 표시 없이 기존 허브 화면 그대로다.
+ * 관리자 우회(?stay=1, ?admin=1, #admin)는 프론트에서 처리한다.
  *  - ?api=saveConfig&pin=<PIN>&title=..&subtitle=..&badge=..&notice=..&links=[{label,url},..]
  *  - ?api=saveApp&pin=<PIN>&id=..&title=..&subtitle=..&icon=..&color=..&url=..&group=main|more&sortOrder=..&active=true|false
  *  - ?api=deleteApp&pin=<PIN>&id=..
@@ -33,6 +42,11 @@ var SETTINGS_HEADERS = ['key', 'value'];
 var NEW_MEMBER_HEADERS = ['ID', 'RegisteredAt', 'KoreanName', 'EnglishName', 'Phone', 'Birth', 'Gender', 'Email', 'Address', 'Dept', 'Service', 'Memo', 'MemberId', 'Status'];
 
 var DEFAULT_ADMIN_PIN = 'ADMIN_PIN_HERE';   // 공개 저장소용 자리표시자. 실제 값은 시트 Settings.admin_pin 에 있다.
+
+/** 이벤트 바로가기 모드: 업로드 파일 보관 폴더 · 크기/청크 제한 */
+var EVENT_FOLDER_NAME = 'KYSPC_허브이벤트파일';
+var EVENT_MAX_BYTES = 20 * 1024 * 1024;   // 최대 20MB
+var EVENT_CHUNK_SIZE = 1024 * 1024;       // 요청당 1MB (base64 약 1.37MB)
 
 /** KYSPC 출석부 익명 웹앱 — 교인등록(register_member) 은 이 주소로 전달한다. */
 var ATTENDANCE_API_URL = 'https://script.google.com/macros/s/AKfycbxiFjiaKoN0ukZIOTlWIBGgZr9Z1rJJFFBr6ciGxhvkJQXH2WoqEXGnpdI5Mjyjd1F3CA/exec';
@@ -126,6 +140,10 @@ function route_(params) {
   if (api === 'deleteapp' || api === 'delete_app') return deleteApp_(params);
   if (api === 'reorderapps' || api === 'reorder_apps') return reorderApps_(params);
   if (api === 'register_member' || api === 'registermember') return registerMember_(params);
+  if (api === 'saveevent' || api === 'save_event') return saveEvent_(params);
+  if (api === 'event_upload_start' || api === 'eventuploadstart') return eventUploadStart_(params);
+  if (api === 'event_upload_chunk' || api === 'eventuploadchunk') return eventUploadChunk_(params);
+  if (api === 'deleteeventfile' || api === 'delete_event_file') return deleteEventFile_(params);
   return { ok: false, error: '알 수 없는 요청입니다: ' + api };
 }
 
@@ -140,6 +158,7 @@ function list_(params) {
     apps: apps,
     services: DEFAULT_SERVICES,
     depts: DEFAULT_DEPTS,
+    event: eventPayload_(readEventConfig_()),
     serverTime: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss')
   };
 }
@@ -155,6 +174,7 @@ function adminList_(params) {
     apps: apps,
     services: DEFAULT_SERVICES,
     depts: DEFAULT_DEPTS,
+    event: eventPayload_(readEventConfig_()),
     serverTime: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss')
   };
 }
@@ -547,6 +567,362 @@ function logNewMember_(koreanName, englishName, phone, birth, gender, email, add
   ];
   var nextRow = sheet.getLastRow() + 1;
   sheet.getRange(nextRow, 1, 1, NEW_MEMBER_HEADERS.length).setNumberFormat('@').setValues([row]);
+}
+
+/* ─────────────────────────  이벤트 바로가기 모드  ───────────────────────── */
+
+function readSettingsMap_() {
+  var ss = getSs_();
+  var sheet = getOrCreateSheet_(ss, SETTINGS_SHEET, SETTINGS_HEADERS, false);
+  var map = {};
+  var last = sheet.getLastRow();
+  if (last > 1) {
+    var rows = sheet.getRange(2, 1, last - 1, 2).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      var key = String(rows[i][0] || '').trim();
+      if (!key) continue;
+      map[key] = rows[i][1];
+    }
+  }
+  return map;
+}
+
+function setSettingValue_(sheet, key, value) {
+  var last = sheet.getLastRow();
+  if (last > 1) {
+    var keys = sheet.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i][0] || '').trim() === key) {
+        sheet.getRange(i + 2, 2).setNumberFormat('@').setValue(value);
+        return;
+      }
+    }
+  }
+  sheet.getRange(sheet.getLastRow() + 1, 1, 1, 2).setNumberFormat('@').setValues([[key, value]]);
+}
+
+function normalizeExpiryLocal_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    return Utilities.formatDate(v, TZ, "yyyy-MM-dd'T'HH:mm");
+  }
+  var s = String(v).trim();
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5];
+  return s;
+}
+
+function expiryToMs_(localStr) {
+  if (!localStr) return 0;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(localStr))) return 0;
+  try {
+    var d = Utilities.parseDate(String(localStr), TZ, "yyyy-MM-dd'T'HH:mm");
+    return d.getTime();
+  } catch (e) { return 0; }
+}
+
+function parseBoolLoose_(v) {
+  if (v === true) return true;
+  if (v === false) return false;
+  var s = String(v === null || v === undefined ? '' : v).trim().toLowerCase();
+  return s === '1' || s === 'true' || s === 'on' || s === 'yes' || s === 'y';
+}
+
+function readEventConfig_() {
+  var map = readSettingsMap_();
+  var mode = String(map['event_mode'] === undefined ? '' : map['event_mode']).trim().toLowerCase();
+  var type = String(map['event_type'] === undefined ? '' : map['event_type']).trim().toLowerCase();
+  return {
+    mode: mode === 'on' ? 'on' : 'off',
+    type: type === 'file' ? 'file' : 'url',
+    title: String(map['event_title'] === undefined ? '' : map['event_title']).replace(/\s+/g, ' ').trim().slice(0, 80),
+    url: String(map['event_url'] === undefined ? '' : map['event_url']).trim().slice(0, 1500),
+    fileId: String(map['event_file_id'] === undefined ? '' : map['event_file_id']).trim(),
+    fileName: String(map['event_file_name'] === undefined ? '' : map['event_file_name']).trim(),
+    fileMime: String(map['event_file_mime'] === undefined ? '' : map['event_file_mime']).trim(),
+    fileSize: Number(map['event_file_size']) || 0,
+    expiresAt: normalizeExpiryLocal_(map['event_expires_at']),
+    redirectImmediate: parseBoolLoose_(map['event_redirect']),
+    folderId: String(map['event_folder_id'] === undefined ? '' : map['event_folder_id']).trim()
+  };
+}
+
+function eventPayload_(ev) {
+  var now = new Date();
+  var nowMs = now.getTime();
+  var expMs = expiryToMs_(ev.expiresAt);
+  var expired = expMs > 0 && nowMs >= expMs;
+  var hasContent = (ev.type === 'file') ? !!ev.fileId : !!ev.url;
+  var out = {
+    active: ev.mode === 'on' && !expired && hasContent,
+    mode: ev.mode,
+    type: ev.type,
+    title: ev.title,
+    url: ev.type === 'url' ? ev.url : '',
+    fileId: ev.fileId,
+    fileName: ev.fileName,
+    fileMime: ev.fileMime,
+    fileSize: ev.fileSize,
+    expiresAt: ev.expiresAt,
+    expiresAtMs: expMs,
+    expired: expired,
+    redirectImmediate: !!ev.redirectImmediate,
+    serverNowMs: nowMs,
+    serverTime: Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm:ss')
+  };
+  if (ev.fileId) {
+    out.viewUrl = 'https://drive.google.com/file/d/' + ev.fileId + '/view';
+    out.previewUrl = 'https://drive.google.com/file/d/' + ev.fileId + '/preview';
+    out.downloadUrl = 'https://drive.google.com/uc?export=download&id=' + ev.fileId;
+    out.thumbnailUrl = 'https://drive.google.com/thumbnail?id=' + ev.fileId + '&sz=w2000';
+  }
+  if (ev.folderId) out.folderUrl = 'https://drive.google.com/drive/folders/' + ev.folderId;
+  return out;
+}
+
+function saveEvent_(params) {
+  if (!isAdminPin_(params)) return { ok: false, error: '관리자 PIN이 필요합니다.' };
+  var ev = readEventConfig_();
+
+  if (hasParam_(params, ['mode', 'eventMode'])) {
+    ev.mode = parseBoolLoose_(firstParam_(params, ['mode', 'eventMode'])) ? 'on' : 'off';
+  }
+  if (hasParam_(params, ['type', 'eventType'])) {
+    var t = String(firstParam_(params, ['type', 'eventType']) || '').trim().toLowerCase();
+    if (t !== 'url' && t !== 'file') return { ok: false, error: '이벤트 방식은 url 또는 file 이어야 합니다.' };
+    ev.type = t;
+  }
+  if (hasParam_(params, ['title', 'eventTitle'])) {
+    var title = String(firstParam_(params, ['title', 'eventTitle']) || '').replace(/\s+/g, ' ').trim();
+    if (title.length > 80) return { ok: false, error: '이벤트 제목은 80자 이내로 입력해 주세요.' };
+    ev.title = title;
+  }
+  if (hasParam_(params, ['url', 'eventUrl'])) {
+    var url = String(firstParam_(params, ['url', 'eventUrl']) || '').trim();
+    if (url && !/^https?:\/\//i.test(url)) {
+      if (/^[a-z0-9.-]+\.[a-z]{2,}([\/?#].*)?$/i.test(url)) url = 'https://' + url;
+      else return { ok: false, error: '링크는 https:// 로 시작해야 합니다.' };
+    }
+    if (url.length > 1500) return { ok: false, error: '링크가 너무 깁니다.' };
+    ev.url = url;
+  }
+  if (hasParam_(params, ['fileId', 'eventFileId'])) {
+    ev.fileId = String(firstParam_(params, ['fileId', 'eventFileId']) || '').trim();
+  }
+  if (hasParam_(params, ['fileName', 'eventFileName'])) {
+    ev.fileName = String(firstParam_(params, ['fileName', 'eventFileName']) || '').trim().slice(0, 200);
+  }
+  if (hasParam_(params, ['fileMime', 'eventFileMime'])) {
+    ev.fileMime = String(firstParam_(params, ['fileMime', 'eventFileMime']) || '').trim().slice(0, 120);
+  }
+  if (hasParam_(params, ['fileSize', 'eventFileSize'])) {
+    ev.fileSize = Math.max(0, Number(firstParam_(params, ['fileSize', 'eventFileSize'])) || 0);
+  }
+  if (!ev.fileId) { ev.fileName = ''; ev.fileMime = ''; ev.fileSize = 0; }
+  if (hasParam_(params, ['expiresAt', 'eventExpiresAt'])) {
+    var exp = normalizeExpiryLocal_(firstParam_(params, ['expiresAt', 'eventExpiresAt']));
+    if (exp && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(exp) || !expiryToMs_(exp))) {
+      return { ok: false, error: '자동 종료 시간 형식이 올바르지 않습니다. (예: 2026-12-29T14:30)' };
+    }
+    ev.expiresAt = exp;
+  }
+  if (hasParam_(params, ['redirectImmediate', 'eventRedirectImmediate'])) {
+    ev.redirectImmediate = parseBoolLoose_(firstParam_(params, ['redirectImmediate', 'eventRedirectImmediate']));
+  }
+
+  if (ev.mode === 'on') {
+    if (ev.type === 'url' && !ev.url) return { ok: false, error: '이벤트 링크(URL)를 먼저 입력해 주세요.' };
+    if (ev.type === 'file' && !ev.fileId) return { ok: false, error: '이벤트 파일을 먼저 업로드해 주세요.' };
+  }
+
+  var lock = LockService.getScriptLock();
+  try {
+    if (!lock.tryLock(10000)) return { ok: false, error: '요청이 몰리고 있습니다. 잠시 후 다시 시도해 주세요.' };
+  } catch (err) {
+    return { ok: false, error: '잠시 후 다시 시도해 주세요.' };
+  }
+
+  try {
+    var ss = getSs_();
+    var sheet = getOrCreateSheet_(ss, SETTINGS_SHEET, SETTINGS_HEADERS, false);
+    setSettingValue_(sheet, 'event_mode', ev.mode);
+    setSettingValue_(sheet, 'event_type', ev.type);
+    setSettingValue_(sheet, 'event_title', ev.title);
+    setSettingValue_(sheet, 'event_url', ev.url);
+    setSettingValue_(sheet, 'event_file_id', ev.fileId);
+    setSettingValue_(sheet, 'event_file_name', ev.fileName);
+    setSettingValue_(sheet, 'event_file_mime', ev.fileMime);
+    setSettingValue_(sheet, 'event_file_size', ev.fileId ? String(ev.fileSize || 0) : '0');
+    setSettingValue_(sheet, 'event_expires_at', ev.expiresAt);
+    setSettingValue_(sheet, 'event_redirect', ev.redirectImmediate ? '1' : '0');
+    return { ok: true, event: eventPayload_(ev) };
+  } finally {
+    try { lock.releaseLock(); } catch (e2) {}
+  }
+}
+
+function getOrCreateEventFolder_() {
+  var it = DriveApp.getFoldersByName(EVENT_FOLDER_NAME);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(EVENT_FOLDER_NAME);
+  try { folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+  return folder;
+}
+
+function eventUploadStart_(params) {
+  if (!isAdminPin_(params)) return { ok: false, error: '관리자 PIN이 필요합니다.' };
+  var fileName = String(firstParam_(params, ['fileName', 'name']) || '')
+    .replace(/[\\\/:*?"<>|\x00-\x1f]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!fileName) fileName = 'event-file';
+  var mimeType = String(firstParam_(params, ['mimeType', 'mime']) || '').trim().slice(0, 120);
+  if (!mimeType || mimeType.indexOf('/') < 0) mimeType = 'application/octet-stream';
+  var size = Math.floor(Number(firstParam_(params, ['size']) || 0));
+  if (!(size > 0)) return { ok: false, error: '파일이 비어 있습니다.' };
+  if (size > EVENT_MAX_BYTES) {
+    return { ok: false, code: 'too_big', error: '파일이 너무 큽니다. 최대 20MB까지 올릴 수 있습니다. (현재 ' + (Math.round(size / 1048576 * 10) / 10) + 'MB)' };
+  }
+
+  var folder;
+  try { folder = getOrCreateEventFolder_(); } catch (err) {
+    return { ok: false, error: '드라이브 폴더를 열지 못했습니다: ' + errText_(err) };
+  }
+
+  var res;
+  try {
+    res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
+      method: 'post',
+      contentType: 'application/json; charset=UTF-8',
+      headers: {
+        Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+        'X-Upload-Content-Type': mimeType,
+        'X-Upload-Content-Length': String(size)
+      },
+      payload: JSON.stringify({ name: fileName, mimeType: mimeType, parents: [folder.getId()] }),
+      muteHttpExceptions: true
+    });
+  } catch (err2) {
+    return { ok: false, error: '드라이브 업로드 세션을 열지 못했습니다: ' + errText_(err2) };
+  }
+  var code = res.getResponseCode();
+  if (code !== 200 && code !== 201) {
+    return { ok: false, error: '드라이브 업로드 세션 오류 (' + code + '): ' + String(res.getContentText() || '').slice(0, 180) };
+  }
+  var headers = res.getHeaders() || {};
+  var loc = headers['location'] || headers['Location'] || '';
+  if (!loc) return { ok: false, error: '드라이브 업로드 주소를 받지 못했습니다.' };
+
+  var uploadId = newId_('evup');
+  var meta = { uri: loc, fileName: fileName, mimeType: mimeType, size: size, offset: 0 };
+  CacheService.getScriptCache().put('evup_' + uploadId, JSON.stringify(meta), 21600);
+
+  try {
+    var ss = getSs_();
+    var sheet = getOrCreateSheet_(ss, SETTINGS_SHEET, SETTINGS_HEADERS, false);
+    setSettingValue_(sheet, 'event_folder_id', folder.getId());
+  } catch (e3) {}
+
+  return { ok: true, uploadId: uploadId, chunkSize: EVENT_CHUNK_SIZE, maxBytes: EVENT_MAX_BYTES };
+}
+
+function eventUploadChunk_(params) {
+  if (!isAdminPin_(params)) return { ok: false, error: '관리자 PIN이 필요합니다.' };
+  var uploadId = String(firstParam_(params, ['uploadId']) || '').trim();
+  if (!uploadId) return { ok: false, error: '업로드 ID가 없습니다.' };
+  var cache = CacheService.getScriptCache();
+  var key = 'evup_' + uploadId;
+  var raw = cache.get(key);
+  if (!raw) return { ok: false, code: 'session_expired', error: '업로드 세션이 만료되었습니다. 파일을 다시 선택해 주세요.' };
+  var meta = JSON.parse(raw);
+  var offset = Math.floor(Number(firstParam_(params, ['offset']) || 0));
+  if (offset !== meta.offset) {
+    return { ok: false, code: 'offset', offset: meta.offset, error: '업로드 위치가 맞지 않습니다. 다시 시도해 주세요.' };
+  }
+  var b64 = String(firstParam_(params, ['data']) || '');
+  if (b64.indexOf('base64,') >= 0) b64 = b64.slice(b64.indexOf('base64,') + 7);
+  if (!b64) return { ok: false, error: '업로드 데이터가 비어 있습니다.' };
+  var bytes;
+  try { bytes = Utilities.base64Decode(b64); } catch (err) { return { ok: false, error: '파일 데이터를 읽지 못했습니다.' }; }
+  var remain = meta.size - meta.offset;
+  if (bytes.length > remain) bytes = bytes.slice(0, remain);
+  if (!bytes.length) return { ok: false, error: '업로드 데이터가 비어 있습니다.' };
+  var end = meta.offset + bytes.length - 1;
+  var res;
+  try {
+    res = UrlFetchApp.fetch(meta.uri, {
+      method: 'put',
+      contentType: meta.mimeType,
+      headers: {
+        Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+        'Content-Range': 'bytes ' + meta.offset + '-' + end + '/' + meta.size
+      },
+      payload: bytes,
+      muteHttpExceptions: true
+    });
+  } catch (err2) {
+    return { ok: false, error: '드라이브에 연결하지 못했습니다: ' + errText_(err2) };
+  }
+  var code = res.getResponseCode();
+  if (code === 308) {
+    meta.offset += bytes.length;
+    cache.put(key, JSON.stringify(meta), 21600);
+    return { ok: true, done: false, offset: meta.offset, size: meta.size };
+  }
+  if (code === 200 || code === 201) {
+    var data = null;
+    try { data = JSON.parse(res.getContentText()); } catch (e) { data = null; }
+    var fileId = data && data.id ? String(data.id) : '';
+    if (!fileId) return { ok: false, error: '드라이브에서 파일 ID를 받지 못했습니다.' };
+    try {
+      DriveApp.getFileById(fileId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (e4) {}
+    cache.remove(key);
+    return {
+      ok: true, done: true,
+      file: { fileId: fileId, fileName: meta.fileName, fileMime: meta.mimeType, fileSize: meta.size }
+    };
+  }
+  return { ok: false, error: '드라이브 업로드 오류 (' + code + ') ' + String(res.getContentText() || '').slice(0, 180) };
+}
+
+function deleteEventFile_(params) {
+  if (!isAdminPin_(params)) return { ok: false, error: '관리자 PIN이 필요합니다.' };
+  var fileId = String(firstParam_(params, ['fileId']) || '').trim();
+  if (!fileId) return { ok: false, error: '삭제할 파일이 지정되지 않았습니다.' };
+  try {
+    var file = DriveApp.getFileById(fileId);
+    var parentIds = [];
+    var parents = file.getParents();
+    while (parents.hasNext()) parentIds.push(parents.next().getId());
+    var allowed = false;
+    var folderId = readEventConfig_().folderId;
+    if (folderId && parentIds.indexOf(folderId) >= 0) allowed = true;
+    if (!allowed) {
+      var it = DriveApp.getFoldersByName(EVENT_FOLDER_NAME);
+      while (it.hasNext()) { if (parentIds.indexOf(it.next().getId()) >= 0) { allowed = true; break; } }
+    }
+    if (!allowed) return { ok: false, error: '이벤트 폴더 안의 파일이 아니어서 지우지 않았습니다.' };
+    file.setTrashed(true);
+    return { ok: true, trashed: fileId };
+  } catch (err) {
+    return { ok: false, error: '파일을 찾거나 지우지 못했습니다: ' + errText_(err) };
+  }
+}
+
+/** 에디터에서 한 번 실행: 이벤트 폴더를 만들고(드라이브 권한 승인 유도) 설정 요약을 로그에 남긴다. */
+function setupEventMode() {
+  var folder = getOrCreateEventFolder_();
+  try {
+    var ss = getSs_();
+    var sheet = getOrCreateSheet_(ss, SETTINGS_SHEET, SETTINGS_HEADERS, false);
+    setSettingValue_(sheet, 'event_folder_id', folder.getId());
+  } catch (e) {}
+  var info = {
+    folderName: EVENT_FOLDER_NAME,
+    folderId: folder.getId(),
+    folderUrl: 'https://drive.google.com/drive/folders/' + folder.getId(),
+    event: eventPayload_(readEventConfig_())
+  };
+  Logger.log(JSON.stringify(info, null, 2));
+  return info;
 }
 
 /* ─────────────────────────  시트 읽기/쓰기  ───────────────────────── */
