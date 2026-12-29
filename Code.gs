@@ -614,9 +614,12 @@ function normalizeExpiryLocal_(v) {
 
 function expiryToMs_(localStr) {
   if (!localStr) return 0;
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(localStr))) return 0;
+  var s = String(localStr);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)) return 0;
   try {
-    var d = Utilities.parseDate(String(localStr), TZ, "yyyy-MM-dd'T'HH:mm");
+    var d = Utilities.parseDate(s, TZ, "yyyy-MM-dd'T'HH:mm");
+    // parseDate 는 2026-12-99 같은 값을 다음 달로 넘겨 버리므로, 되돌린 문자열이 원래 값과 같은지 확인한다.
+    if (Utilities.formatDate(d, TZ, "yyyy-MM-dd'T'HH:mm") !== s) return 0;
     return d.getTime();
   } catch (e) { return 0; }
 }
