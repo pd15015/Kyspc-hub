@@ -213,7 +213,7 @@
   }
   .field-label .opt{font-weight:500;color:var(--muted);font-size:11.5px;}
   .field-label .req{color:#b3402f;font-weight:700;}
-  input[type="text"],input[type="tel"],input[type="email"],input[type="date"],input[type="password"],input[type="url"],textarea,select{
+  input[type="text"],input[type="tel"],input[type="email"],input[type="date"],input[type="datetime-local"],input[type="password"],input[type="url"],textarea,select{
     width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;
     border:1.5px solid var(--line);background:#fff;color:var(--ink);outline:none;
     transition:border-color .15s ease, box-shadow .15s ease;
@@ -338,6 +338,164 @@
   .cfg-field{margin-top:11px;}
   .cfg-field label{display:block;font-size:11.5px;font-weight:700;color:var(--gold-dark);margin-bottom:5px;}
   .cfg-field input,.cfg-field textarea{font-size:14px;padding:10px 12px;border-radius:12px;}
+
+  /* ── 이벤트 바로가기 모드: 부팅 스플래시 · 이벤트 화면 ── */
+  .boot-screen{
+    position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    background:
+      radial-gradient(620px 320px at 50% -90px, rgba(212,178,99,.16), transparent 70%),
+      linear-gradient(180deg, #fcfbf7 0%, #faf7ef 30%, #f4eeda 62%, #e5dbb8 100%);
+  }
+  .boot-screen[hidden]{display:none;}
+  .boot-logo{height:58px;width:auto;max-width:78%;display:block;}
+
+  .ev-screen{min-height:100vh;display:flex;flex-direction:column;}
+  .ev-screen[hidden]{display:none;}
+  .ev-wrap{
+    width:100%;max-width:680px;margin:0 auto;flex:1 1 auto;
+    padding:clamp(26px, 5vh, 46px) 18px calc(22px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;
+  }
+  .ev-head{text-align:center;}
+  .ev-logo{display:block;height:44px;width:auto;max-width:70%;margin:0 auto;}
+  .ev-kicker{
+    margin:16px 0 0;font-size:10.5px;font-weight:700;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;
+  }
+  .ev-title{
+    margin-top:8px;font-size:clamp(21px, 5.8vw, 27px);font-weight:700;line-height:1.3;color:var(--ink);
+    word-break:keep-all;overflow-wrap:anywhere;
+  }
+  .ev-body{margin-top:20px;flex:1 1 auto;display:flex;flex-direction:column;gap:14px;}
+  .ev-card{
+    background:var(--card);border:1px solid var(--gold-line);border-radius:22px;
+    box-shadow:0 10px 30px rgba(80,66,30,.10);padding:20px 18px;text-align:center;
+  }
+  .ev-card-ico{
+    width:70px;height:70px;border-radius:22px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;
+    font-size:34px;background:var(--gold-soft);border:1px solid rgba(149,128,64,.28);
+  }
+  .ev-card-name{font-size:18px;font-weight:700;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;}
+  .ev-card-host{margin-top:6px;font-size:12.5px;color:var(--muted);word-break:break-all;}
+  .ev-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:16px;}
+  .ev-btn-primary{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    width:100%;min-height:54px;padding:14px 22px;border-radius:9999px;text-decoration:none;
+    background:var(--gold);color:#fff;font-size:16px;font-weight:700;
+    box-shadow:var(--shadow-pill);border:none;cursor:pointer;
+    transition:background .14s ease, transform .1s ease;
+  }
+  .ev-btn-primary:hover{background:#8d7839;}
+  .ev-btn-primary:active{background:var(--gold-deep);transform:scale(.995);}
+  .ev-btn-soft{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 130px;
+    min-height:46px;padding:11px 16px;border-radius:9999px;text-decoration:none;
+    background:rgba(255,255,255,.68);border:1.5px solid var(--gold-line);color:var(--gold-dark);
+    font-size:13.5px;font-weight:700;cursor:pointer;
+  }
+  .ev-btn-soft:hover{background:#fff;}
+  .ev-btn-soft:active{transform:scale(.995);}
+
+  .ev-img-frame{
+    background:#fff;border:1px solid var(--gold-line);border-radius:20px;overflow:auto;
+    box-shadow:0 10px 30px rgba(80,66,30,.10);-webkit-overflow-scrolling:touch;
+    max-height:68vh;cursor:zoom-in;
+  }
+  .ev-img-frame img{display:block;width:100%;height:auto;max-width:none;transition:width .18s ease;}
+  .ev-img-frame.zoomed{cursor:zoom-out;}
+  .ev-img-frame.zoomed img{width:210%;}
+  .ev-hint{margin:2px 2px 0;text-align:center;font-size:11.5px;color:var(--muted);}
+
+  .ev-file-head{display:flex;align-items:center;gap:11px;text-align:left;}
+  .ev-file-ico{
+    flex:0 0 auto;width:46px;height:46px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;
+    background:var(--gold-soft);border:1px solid rgba(149,128,64,.28);font-size:22px;
+  }
+  .ev-file-name{font-size:14.5px;font-weight:700;color:var(--ink);word-break:break-all;line-height:1.35;}
+  .ev-file-meta{margin-top:2px;font-size:11.5px;color:var(--muted);}
+  .ev-pdf-frame{
+    margin-top:14px;border-radius:16px;overflow:hidden;border:1px solid var(--gold-line);background:#fff;
+    height:min(64vh, 640px);min-height:320px;
+  }
+  .ev-pdf-frame iframe{display:block;width:100%;height:100%;border:0;}
+  .ev-note{margin:10px 2px 0;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.5;}
+
+  .ev-redirect-wrap{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:4px;padding:20px 0;}
+  .ev-redirect-wrap .ev-card-ico{width:84px;height:84px;font-size:40px;}
+  .ev-redirect-msg{font-size:16px;font-weight:700;color:var(--ink);word-break:keep-all;}
+  .ev-redirect-bar{width:120px;height:4px;border-radius:99px;margin:14px auto 0;background:rgba(149,128,64,.18);overflow:hidden;}
+  .ev-redirect-bar i{display:block;height:100%;width:40%;background:var(--gold);border-radius:99px;animation:evbar 1.1s ease-in-out infinite;}
+  @keyframes evbar{0%{transform:translateX(-120%);}100%{transform:translateX(320%);}}
+
+  .ev-foot{margin-top:18px;text-align:center;padding-top:4px;}
+  .ev-hub-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    min-height:48px;padding:12px 26px;border-radius:9999px;cursor:pointer;
+    background:rgba(255,255,255,.66);border:1.5px solid rgba(149,128,64,.5);color:var(--gold-dark);
+    font-size:14px;font-weight:700;letter-spacing:.01em;
+    box-shadow:0 2px 8px rgba(149,128,64,.08);
+  }
+  .ev-hub-btn:hover{background:#fff;}
+  .ev-hub-btn:active{transform:scale(.995);}
+  .ev-foot-note{margin:10px 0 0;font-size:10.5px;color:rgba(107,91,42,.46);letter-spacing:.04em;}
+
+  /* ── 관리자: 이벤트 모드 탭 ── */
+  .ev-status-card{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:13px 14px;border-radius:16px;border:1.5px solid var(--line);background:#fff;margin-top:4px;
+  }
+  .ev-status-card.on{border-color:rgba(149,128,64,.6);background:linear-gradient(180deg,#fffdf6,#f8f1dc);}
+  .ev-status-card.expired{border-color:#e3c08a;background:#fdf6e8;}
+  .ev-status-left{display:flex;align-items:center;gap:10px;min-width:0;}
+  .ev-status-dot{flex:0 0 auto;width:12px;height:12px;border-radius:50%;background:#c3bca6;box-shadow:0 0 0 4px rgba(149,128,64,.10);}
+  .ev-status-card.on .ev-status-dot{background:#2f8f4e;box-shadow:0 0 0 4px rgba(47,143,78,.16);}
+  .ev-status-card.expired .ev-status-dot{background:#c47a1a;box-shadow:0 0 0 4px rgba(196,122,26,.16);}
+  .ev-status-main{font-size:14px;font-weight:800;color:var(--ink);}
+  .ev-status-sub{font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px;word-break:keep-all;}
+  .ev-switch{
+    flex:0 0 auto;position:relative;width:58px;height:34px;border-radius:999px;border:none;cursor:pointer;
+    background:#d9d2bd;transition:background .16s ease;padding:0;
+  }
+  .ev-switch.on{background:var(--gold);}
+  .ev-switch-knob{
+    position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;
+    box-shadow:0 2px 6px rgba(52,42,16,.25);transition:left .16s ease;
+  }
+  .ev-switch.on .ev-switch-knob{left:27px;}
+  .ev-switch[disabled]{opacity:.55;cursor:default;}
+  .ev-help{font-size:11px;color:var(--muted);line-height:1.5;margin:6px 2px 0;}
+  .ev-upload-box{
+    margin-top:12px;border:1.5px dashed var(--gold-line);border-radius:16px;padding:14px 12px;background:#fffdf8;
+    text-align:center;transition:background .14s ease, border-color .14s ease;
+  }
+  .ev-upload-box.drag{border-color:var(--gold);background:#faf3dd;}
+  .ev-upload-hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5;}
+  .ev-prog{margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:center;}
+  .ev-prog-bar{width:100%;height:8px;border-radius:99px;background:rgba(149,128,64,.15);overflow:hidden;}
+  .ev-prog-bar i{display:block;height:100%;width:0%;background:var(--gold);transition:width .18s ease;}
+  .ev-prog-text{font-size:12px;font-weight:700;color:var(--gold-dark);}
+  .ev-prog-err{font-size:12px;font-weight:600;color:var(--danger);}
+  .ev-cur-file{
+    display:flex;align-items:center;gap:9px;margin-top:10px;padding:10px 11px;border-radius:13px;
+    background:var(--gold-soft);border:1px solid rgba(149,128,64,.24);text-align:left;
+  }
+  .ev-cur-ico{font-size:20px;flex:0 0 auto;}
+  .ev-cur-info{flex:1 1 auto;min-width:0;}
+  .ev-cur-name{font-size:12.5px;font-weight:700;color:var(--ink);word-break:break-all;line-height:1.3;}
+  .ev-cur-meta{font-size:11px;color:var(--muted);margin-top:1px;}
+  .ev-cur-btns{display:flex;gap:5px;flex:0 0 auto;}
+  .ev-cur-btns a,.ev-cur-btns button{
+    display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 9px;border-radius:9px;
+    font-size:11.5px;font-weight:700;text-decoration:none;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--ink-soft);
+  }
+  .ev-cur-btns button.dgr{color:var(--danger);border-color:#f0c7bd;background:var(--danger-bg);}
+  .ev-bypass{margin-top:14px;padding:12px;border-radius:14px;border:1px solid var(--line);background:#fffdf8;}
+  .ev-bypass label{display:block;font-size:11.5px;font-weight:700;color:var(--gold-dark);margin-bottom:6px;}
+  .ev-bypass-row{display:flex;gap:6px;}
+  .ev-bypass-row input{flex:1 1 auto;min-width:0;font-size:12px;padding:9px 10px;border-radius:11px;background:#f7f3e7;}
+  .ev-bypass-row button{flex:0 0 auto;height:38px;padding:0 12px;font-size:12px;border-radius:11px;}
+  .ev-folder-link{margin-top:10px;font-size:11.5px;color:var(--muted);}
+  .ev-folder-link a{color:var(--gold-dark);font-weight:700;}
   .link-row{display:grid;grid-template-columns:96px minmax(0,1fr) 34px;gap:6px;align-items:center;margin-top:6px;}
   .link-row input{font-size:13px;padding:9px 10px;border-radius:11px;}
   .link-row button{width:34px;height:36px;border-radius:10px;border:1px solid #f0c7bd;background:var(--danger-bg);color:var(--danger);font-size:14px;cursor:pointer;}
@@ -346,7 +504,15 @@
 </style>
 </head>
 <body>
-<div class="shell">
+<div id="bootScreen" class="boot-screen" hidden>
+  <img class="boot-logo" src="assets/kyspc-logo-gold.png" alt="코이노스영생장로교회 KYSPC">
+  <div class="loading-pills"><span class="spin"></span>불러오는 중…</div>
+</div>
+
+<!-- 이벤트 바로가기 모드 화면 (이벤트 ON 일 때만 표시) -->
+<div id="eventScreen" class="ev-screen" hidden></div>
+
+<div class="shell" id="shell">
 
   <header class="hero">
     <img class="logo" src="assets/kyspc-logo-gold.png" alt="코이노스영생장로교회 KYSPC">
@@ -411,6 +577,7 @@
         <div class="modal-tabs" id="adminTabs" role="tablist">
           <button class="mtab" type="button" data-act="admin-tab" data-atab="apps">앱 메뉴 관리</button>
           <button class="mtab" type="button" data-act="admin-tab" data-atab="config">기본 설정</button>
+          <button class="mtab" type="button" data-act="admin-tab" data-atab="event">이벤트 모드</button>
         </div>
         <div id="adminBody"></div>
       </div>
@@ -474,7 +641,20 @@
     adminLinks: [],
     adminEditing: null,
     adminBusy: false,
-    adminMsg: ''
+    adminMsg: '',
+    // 이벤트 바로가기 모드
+    event: null,          // 서버가 내려준 공개 이벤트 상태
+    eventScreen: false,   // 지금 이벤트 화면을 보여 주는 중
+    eventBypassed: false, // ?stay=1 / ?admin=1 / #admin / '교회 허브 보기'
+    eventSig: '',
+    redirectTimer: null,
+    expiryTimer: null,
+    booted: false,
+    pendingAdmin: false,
+    // 관리자 - 이벤트 모드
+    adminEvent: null,
+    evBusy: false,
+    evUpload: null        // { busy, progress, name, size, error }
   };
 
   /* ── 유틸 ── */
@@ -549,7 +729,7 @@
       }).catch(function(err){ finish(err || new Error('fetch failed')); });
     });
   }
-  function apiPost(params){
+  function apiPost(params, timeoutMs){
     return new Promise(function(resolve, reject){
       var controller = null, timer = null;
       try { controller = new AbortController(); } catch (e) {}
@@ -562,7 +742,7 @@
       timer = setTimeout(function(){
         try { if (controller) controller.abort(); } catch (e) {}
         finish(new Error('timeout'));
-      }, 25000);
+      }, timeoutMs || 25000);
       var opt = {
         method: 'POST', cache: 'no-store', redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -653,6 +833,7 @@
     if (Array.isArray(d.apps)) state.apps = d.apps;
     if (Array.isArray(d.services) && d.services.length) state.services = d.services;
     if (Array.isArray(d.depts) && d.depts.length) state.depts = d.depts;
+    state.event = (d.event && typeof d.event === 'object') ? d.event : null;
     state.loaded = true;
     state.loadFailed = false;
     saveSnapshot();
@@ -664,7 +845,7 @@
       if (d && d.ok) applyPayload(d); else state.loadFailed = true;
     } catch (e) { state.loadFailed = true; }
     state.loading = false;
-    renderAll();
+    onListLoaded();
   }
 
   /* ── 아이콘 (인라인 SVG) ── */
@@ -984,6 +1165,8 @@
         state.adminApps = res.apps || [];
         state.adminConfig = res.config || clone(DEFAULTS.config);
         state.adminLinks = Array.isArray(res.config && res.config.links) ? res.config.links.slice() : [];
+        state.adminEvent = res.event ? Object.assign(defaultAdminEvent_(), res.event) : defaultAdminEvent_();
+        state.evUpload = null;
         state.adminTab = 'apps';
         state.adminEditing = null;
         $('adminPinInput').value = '';
@@ -1005,8 +1188,13 @@
       tabs[i].classList.toggle('on', tabs[i].getAttribute('data-atab') === state.adminTab);
     }
     var body = $('adminBody');
+    var scroller = document.querySelector('#adminModal .modal-body');
+    var keepScroll = scroller ? scroller.scrollTop : 0;
     if (state.adminTab === 'config') body.innerHTML = adminConfigHtml();
+    else if (state.adminTab === 'event') body.innerHTML = adminEventHtml();
     else body.innerHTML = adminAppsHtml();
+    if (scroller) scroller.scrollTop = keepScroll;
+    if (state.adminTab === 'event') bindEventDropzone_();
   }
   function adminAppsHtml(){
     var h = '';
@@ -1236,6 +1424,540 @@
     }
   }
 
+  /* ══════════════════════  이벤트 바로가기 모드 (공개 화면)  ══════════════════════ */
+
+  function queryParam_(name){
+    try {
+      if (window.URLSearchParams) return new URLSearchParams(window.location.search).get(name);
+    } catch (e) {}
+    var m = new RegExp('[?&]' + name + '=([^&]*)').exec(window.location.search || '');
+    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null;
+  }
+  function isBypassUrl_(){
+    var stay = String(queryParam_('stay') || '').toLowerCase();
+    var adm = String(queryParam_('admin') || '').toLowerCase();
+    var hash = String(window.location.hash || '').toLowerCase();
+    return stay === '1' || stay === 'true' || stay === 'yes' || adm === '1' || adm === 'true' || hash.indexOf('admin') >= 0;
+  }
+  function wantsAdmin_(){
+    var adm = String(queryParam_('admin') || '').toLowerCase();
+    var hash = String(window.location.hash || '').toLowerCase();
+    return adm === '1' || adm === 'true' || hash.indexOf('admin') >= 0;
+  }
+  function bypassUrl_(){
+    var host = String(window.location.hostname || '');
+    if (!host || host === 'localhost' || host === '127.0.0.1') return 'https://pd15015.github.io/Kyspc-hub/?stay=1';
+    var path = String(window.location.pathname || '/Kyspc-hub/');
+    if (path.slice(-1) !== '/') path = path.replace(/[^/]*$/, '');
+    return window.location.origin + path + '?stay=1';
+  }
+  function eventIsActive_(ev){
+    if (!ev || !ev.active) return false;
+    if (ev.expiresAtMs && ev.serverNowMs && ev.expiresAtMs <= ev.serverNowMs) return false;
+    return true;
+  }
+  function eventSig_(ev){
+    if (!ev) return '';
+    return [ev.type, ev.title || '', ev.url || '', ev.fileId || '', ev.fileName || '', ev.expiresAtMs || 0, ev.redirectImmediate ? 1 : 0].join('|');
+  }
+  function showBoot_(){ var b = $('bootScreen'); if (b) b.hidden = false; }
+  function hideBoot_(){ var b = $('bootScreen'); if (b) b.hidden = true; }
+
+  function fmtBytes_(n){
+    n = Number(n) || 0;
+    if (n >= 1048576) return (Math.round(n / 1048576 * 10) / 10) + 'MB';
+    if (n >= 1024) return Math.round(n / 1024) + 'KB';
+    return n + 'B';
+  }
+  function fileExt_(name){
+    var s = String(name || '');
+    var i = s.lastIndexOf('.');
+    return i >= 0 ? s.slice(i + 1).toLowerCase() : '';
+  }
+  function isImageMime_(mime, name){
+    var m = String(mime || '').toLowerCase();
+    if (m.indexOf('image/') === 0) return true;
+    return ['png','jpg','jpeg','webp','gif','bmp','svg','heic'].indexOf(fileExt_(name)) >= 0;
+  }
+  function isPdfMime_(mime, name){
+    return String(mime || '').toLowerCase() === 'application/pdf' || fileExt_(name) === 'pdf';
+  }
+  function fileKindInfo_(mime, name){
+    var m = String(mime || '').toLowerCase();
+    var ext = fileExt_(name);
+    if (isImageMime_(m, name)) return { kind: 'image', icon: '🖼️', label: (ext || 'IMG').toUpperCase() };
+    if (isPdfMime_(m, name)) return { kind: 'pdf', icon: '📄', label: 'PDF' };
+    if (ext === 'ppt' || ext === 'pptx' || m.indexOf('presentation') >= 0) return { kind: 'file', icon: '📊', label: (ext || 'PPT').toUpperCase() };
+    if (ext === 'doc' || ext === 'docx' || m.indexOf('wordprocessing') >= 0) return { kind: 'file', icon: '📝', label: (ext || 'DOC').toUpperCase() };
+    if (ext === 'xls' || ext === 'xlsx' || m.indexOf('spreadsheet') >= 0) return { kind: 'file', icon: '📈', label: (ext || 'XLS').toUpperCase() };
+    if (ext === 'hwp' || ext === 'hwpx') return { kind: 'file', icon: '📘', label: ext.toUpperCase() };
+    return { kind: 'file', icon: '📎', label: (ext || 'FILE').toUpperCase() };
+  }
+  var MIME_BY_EXT = {
+    png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', webp:'image/webp', gif:'image/gif', bmp:'image/bmp', svg:'image/svg+xml',
+    pdf:'application/pdf',
+    ppt:'application/vnd.ms-powerpoint', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls:'application/vnd.ms-excel', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    txt:'text/plain', hwp:'application/x-hwp', hwpx:'application/hwpx'
+  };
+  function guessMime_(file){
+    if (file && file.type) return file.type;
+    return MIME_BY_EXT[fileExt_(file && file.name)] || 'application/octet-stream';
+  }
+  function isMapUrl_(url){
+    var u = String(url || '').toLowerCase();
+    return u.indexOf('google.com/maps') >= 0 || u.indexOf('maps.google') >= 0 || u.indexOf('maps.app.goo.gl') >= 0 ||
+      u.indexOf('goo.gl/maps') >= 0 || u.indexOf('openstreetmap') >= 0 || (u.indexOf('naver.com') >= 0 && u.indexOf('map') >= 0);
+  }
+  function hostOf_(url){
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  }
+
+  function onListLoaded(){
+    hideBoot_();
+    var active = !state.eventBypassed && eventIsActive_(state.event);
+    if (!state.booted) {
+      state.booted = true;
+      if (active) showEventScreen_();
+      else leaveEventToHub_(false);
+      if (state.pendingAdmin) { state.pendingAdmin = false; openAdmin(); }
+      return;
+    }
+    if (state.eventScreen) {
+      if (active) {
+        if (eventSig_(state.event) !== state.eventSig) showEventScreen_();
+      } else {
+        leaveEventToHub_(true);
+      }
+    } else {
+      renderAll();
+    }
+  }
+
+  function showEventScreen_(){
+    var ev = state.event;
+    if (!eventIsActive_(ev)) { leaveEventToHub_(false); return; }
+    state.eventScreen = true;
+    state.eventSig = eventSig_(ev);
+    hideBoot_();
+    $('shell').style.display = 'none';
+    document.body.classList.add('event-on');
+    renderEventScreen_();
+    scheduleEventExpiry_();
+  }
+
+  function leaveEventToHub_(fromExpiry){
+    if (state.expiryTimer) { clearTimeout(state.expiryTimer); state.expiryTimer = null; }
+    if (state.redirectTimer) { clearTimeout(state.redirectTimer); state.redirectTimer = null; }
+    state.eventScreen = false;
+    var scr = $('eventScreen');
+    scr.hidden = true;
+    scr.innerHTML = '';
+    hideBoot_();
+    $('shell').style.display = '';
+    document.body.classList.remove('event-on');
+    renderAll();
+    if (fromExpiry) toast('이벤트 시간이 끝나 교회 허브를 표시합니다.');
+  }
+
+  function scheduleEventExpiry_(){
+    if (state.expiryTimer) { clearTimeout(state.expiryTimer); state.expiryTimer = null; }
+    var ev = state.event;
+    if (!ev || !ev.expiresAtMs) return;
+    var remain = ev.expiresAtMs - (ev.serverNowMs || Date.now());
+    if (remain <= 0 || remain > 2147480000) return;
+    state.expiryTimer = setTimeout(function(){
+      if (!state.eventScreen) return;
+      state.event = Object.assign({}, state.event, { active: false, expired: true });
+      leaveEventToHub_(true);
+    }, remain + 400);
+  }
+
+  function eventScreenHtml_(ev){
+    var title = ev.title || '이벤트 안내';
+    var h = '<div class="ev-wrap">';
+    h += '<header class="ev-head">';
+    h += '<img class="ev-logo" src="assets/kyspc-logo-gold.png" alt="코이노스영생장로교회 KYSPC">';
+    h += '<div class="ev-kicker">KYSPC · EVENT</div>';
+    h += '<h1 class="ev-title">' + esc(title) + '</h1>';
+    h += '</header>';
+    h += '<main class="ev-body">';
+
+    if (ev.type === 'url' && ev.url) {
+      var host = hostOf_(ev.url);
+      var ico = isMapUrl_(ev.url) ? '📍' : '🔗';
+      if (ev.redirectImmediate) {
+        h += '<div class="ev-redirect-wrap">';
+        h += '<div class="ev-card-ico" aria-hidden="true">' + ico + '</div>';
+        h += '<p class="ev-redirect-msg">잠시 후 연결된 페이지로 이동합니다…</p>';
+        if (host) h += '<p class="ev-card-host">' + esc(host) + '</p>';
+        h += '<div class="ev-redirect-bar" aria-hidden="true"><i></i></div>';
+        h += '<div class="ev-actions"><a class="ev-btn-primary" href="' + esc(ev.url) + '">바로 열기</a></div>';
+        h += '<p class="ev-note">자동으로 이동하지 않으면 <b>바로 열기</b>를 눌러 주세요.</p>';
+        h += '</div>';
+      } else {
+        h += '<div class="ev-card">';
+        h += '<div class="ev-card-ico" aria-hidden="true">' + ico + '</div>';
+        h += '<div class="ev-card-name">' + esc(title) + '</div>';
+        if (host) h += '<div class="ev-card-host">' + esc(host) + '</div>';
+        h += '<div class="ev-actions"><a class="ev-btn-primary" href="' + esc(ev.url) + '">바로 열기</a></div>';
+        h += '</div>';
+      }
+    } else if (ev.fileId) {
+      var info = fileKindInfo_(ev.fileMime, ev.fileName);
+      var fname = ev.fileName || '이벤트 파일';
+      var meta = info.label + (ev.fileSize ? ' · ' + fmtBytes_(ev.fileSize) : '');
+      if (info.kind === 'image') {
+        h += '<div class="ev-img-frame" id="evImgFrame" data-act="ev-img-toggle" role="button" tabindex="0" aria-label="탭하면 확대">';
+        h += '<img id="evImg" src="' + esc(ev.thumbnailUrl || '') + '" alt="' + esc(title) + '">';
+        h += '</div>';
+        h += '<p class="ev-hint">탭하면 크게 볼 수 있습니다 · 다시 탭하면 원래 크기</p>';
+        h += '<div class="ev-actions">';
+        h += '<a class="ev-btn-soft" href="' + esc(ev.viewUrl || '') + '" target="_blank" rel="noopener noreferrer">원본 열기</a>';
+        h += '<a class="ev-btn-soft" href="' + esc(ev.downloadUrl || '') + '" target="_blank" rel="noopener noreferrer">다운로드</a>';
+        h += '</div>';
+      } else if (info.kind === 'pdf') {
+        h += '<div class="ev-card">';
+        h += '<div class="ev-file-head"><span class="ev-file-ico" aria-hidden="true">' + info.icon + '</span>';
+        h += '<div style="min-width:0"><div class="ev-file-name">' + esc(fname) + '</div><div class="ev-file-meta">' + esc(meta) + '</div></div></div>';
+        h += '<div class="ev-pdf-frame"><iframe src="' + esc(ev.previewUrl || '') + '" title="' + esc(fname) + '" loading="lazy"></iframe></div>';
+        h += '<div class="ev-actions">';
+        h += '<a class="ev-btn-soft" href="' + esc(ev.viewUrl || '') + '" target="_blank" rel="noopener noreferrer">PDF 열기</a>';
+        h += '<a class="ev-btn-soft" href="' + esc(ev.downloadUrl || '') + '" target="_blank" rel="noopener noreferrer">다운로드</a>';
+        h += '</div>';
+        h += '<p class="ev-note">미리보기가 보이지 않으면 <b>PDF 열기</b>를 눌러 주세요.</p>';
+        h += '</div>';
+      } else {
+        h += '<div class="ev-card">';
+        h += '<div class="ev-card-ico" aria-hidden="true">' + info.icon + '</div>';
+        h += '<div class="ev-card-name">' + esc(fname) + '</div>';
+        h += '<div class="ev-card-host">' + esc(meta) + '</div>';
+        h += '<div class="ev-actions">';
+        h += '<a class="ev-btn-primary" href="' + esc(ev.viewUrl || '') + '" target="_blank" rel="noopener noreferrer">Google Drive에서 열기</a>';
+        h += '<a class="ev-btn-soft" href="' + esc(ev.previewUrl || '') + '" target="_blank" rel="noopener noreferrer">미리보기</a>';
+        h += '<a class="ev-btn-soft" href="' + esc(ev.downloadUrl || '') + '" target="_blank" rel="noopener noreferrer">다운로드</a>';
+        h += '</div>';
+        h += '</div>';
+      }
+    }
+    h += '</main>';
+    h += '<footer class="ev-foot">';
+    h += '<button class="ev-hub-btn" type="button" data-act="ev-hub">교회 허브 보기</button>';
+    h += '<p class="ev-foot-note">코이노스영생장로교회 KYSPC</p>';
+    h += '</footer></div>';
+    return h;
+  }
+
+  function renderEventScreen_(){
+    var ev = state.event;
+    if (!ev) return;
+    var scr = $('eventScreen');
+    scr.innerHTML = eventScreenHtml_(ev);
+    scr.hidden = false;
+    document.title = (ev.title ? ev.title + ' · ' : '') + 'KYSPC 이벤트';
+    if (state.redirectTimer) { clearTimeout(state.redirectTimer); state.redirectTimer = null; }
+    if (ev.type === 'url' && ev.redirectImmediate && ev.url && !state.eventBypassed) {
+      state.redirectTimer = setTimeout(function(){
+        if (state.eventBypassed || !state.eventScreen) return;
+        try { window.location.replace(ev.url); } catch (e) { window.location.href = ev.url; }
+      }, 650);
+    }
+  }
+
+  /* ══════════════════════  이벤트 바로가기 모드 (관리자)  ══════════════════════ */
+
+  function defaultAdminEvent_(){
+    return {
+      active: false, mode: 'off', type: 'url', title: '', url: '',
+      fileId: '', fileName: '', fileMime: '', fileSize: 0,
+      expiresAt: '', expiresAtMs: 0, expired: false, redirectImmediate: false,
+      viewUrl: '', previewUrl: '', downloadUrl: '', thumbnailUrl: '', folderUrl: ''
+    };
+  }
+  function expLocalForInput_(v){
+    var s = String(v || '').trim().slice(0, 16);
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? s : '';
+  }
+  function adminEventHtml(){
+    var e = state.adminEvent || defaultAdminEvent_();
+    var up = state.evUpload || null;
+    var modeOn = e.mode === 'on';
+    var expired = !!e.expired;
+    var hasContent = (e.type === 'file') ? !!e.fileId : !!(e.url || '').trim();
+    var statusCls = (modeOn && !expired) ? 'on' : ((modeOn && expired) ? 'expired' : '');
+    var statusMain = !modeOn ? '이벤트 모드 꺼짐 (OFF)' : (expired ? '자동 종료 시간이 지났습니다' : '이벤트 모드 켜짐 (ON)');
+    var statusSub = !modeOn ? '평소처럼 교회 허브가 보입니다.' :
+      (expired ? '지금은 성도님들께 평소 허브가 보입니다. 시간을 새로 정하거나 끄세요.' :
+      (hasContent ? '지금 QR·NFC를 찍으면 이벤트로 연결됩니다.' : '내용(링크 또는 파일)을 설정하고 저장해 주세요.'));
+
+    var h = '';
+    h += '<div class="ev-status-card ' + statusCls + '">';
+    h += '<div class="ev-status-left"><span class="ev-status-dot"></span><div>';
+    h += '<div class="ev-status-main" id="evStatusMain">' + statusMain + '</div>';
+    h += '<div class="ev-status-sub">' + statusSub + '</div>';
+    h += '</div></div>';
+    h += '<button class="ev-switch' + (modeOn ? ' on' : '') + '" id="evModeSwitch" type="button" role="switch" aria-checked="' + (modeOn ? 'true' : 'false') + '" aria-label="이벤트 모드 켜기/끄기" data-act="ev-toggle"' + (state.evBusy ? ' disabled' : '') + '><span class="ev-switch-knob"></span></button>';
+    h += '</div>';
+
+    h += '<div class="cfg-field"><label for="evTitle">이벤트 제목 <span style="font-weight:500;color:var(--muted)">(선택)</span></label>';
+    h += '<input id="evTitle" type="text" maxlength="80" placeholder="예) 주일 설교 지도" value="' + esc(e.title || '') + '"></div>';
+
+    h += '<div class="field-label" style="margin-top:12px"><span>이벤트 내용</span></div>';
+    h += '<div class="seg" id="evTypeSeg">';
+    h += '<button type="button" data-act="ev-type" data-type="url" class="' + (e.type !== 'file' ? 'on' : '') + '">🔗 외부 링크</button>';
+    h += '<button type="button" data-act="ev-type" data-type="file" class="' + (e.type === 'file' ? 'on' : '') + '">📎 파일 업로드</button>';
+    h += '</div>';
+
+    h += '<div id="evUrlSec"' + (e.type === 'file' ? ' hidden' : '') + '>';
+    h += '<div class="cfg-field"><label for="evUrl">링크 (URL)</label>';
+    h += '<input id="evUrl" type="url" maxlength="1500" placeholder="https://www.google.com/maps/..." value="' + esc(e.url || '') + '"></div>';
+    h += '<label class="ae-check"><input id="evRedirect" type="checkbox"' + (e.redirectImmediate ? ' checked' : '') + '><span>스캔하면 바로 이동 (자동 리다이렉트)</span></label>';
+    h += '<p class="ev-help">끄면 이벤트 카드에 <b>바로 열기</b> 버튼이 있는 화면이 먼저 보입니다.</p>';
+    h += '</div>';
+
+    h += '<div id="evFileSec"' + (e.type !== 'file' ? ' hidden' : '') + '>';
+    h += '<div class="ev-upload-box" id="evDropZone">';
+    h += '<input type="file" id="evFileInput" hidden>';
+    h += '<button class="btn btn-outline" type="button" data-act="ev-pick"' + (state.evBusy || (up && up.busy) ? ' disabled' : '') + '>📎 파일 선택</button>';
+    h += '<div class="ev-upload-hint">사진(PNG · JPG · WEBP · GIF) · PDF · PPT/PPTX · DOC/DOCX 등<br>최대 20MB · 이곳으로 끌어다 놓아도 됩니다</div>';
+    if (up && up.busy) {
+      h += '<div class="ev-prog"><div class="ev-prog-bar"><i style="width:' + Math.max(2, Math.min(100, Math.round(up.progress))) + '%"></i></div>';
+      h += '<div class="ev-prog-text">업로드 중… ' + Math.round(up.progress) + '% · ' + esc(up.name || '') + '</div></div>';
+    } else if (up && up.error) {
+      h += '<div class="ev-prog"><div class="ev-prog-err">' + esc(up.error) + '</div></div>';
+    }
+    if (e.fileId) {
+      var fi = fileKindInfo_(e.fileMime, e.fileName);
+      h += '<div class="ev-cur-file"><span class="ev-cur-ico" aria-hidden="true">' + fi.icon + '</span>';
+      h += '<div class="ev-cur-info"><div class="ev-cur-name">' + esc(e.fileName || '파일') + '</div>';
+      h += '<div class="ev-cur-meta">' + esc(fi.label + (e.fileSize ? ' · ' + fmtBytes_(e.fileSize) : '')) + '</div></div>';
+      h += '<div class="ev-cur-btns">';
+      h += '<a href="https://drive.google.com/file/d/' + esc(e.fileId) + '/view" target="_blank" rel="noopener noreferrer">보기</a>';
+      h += '<button type="button" class="dgr" data-act="ev-file-remove">삭제</button>';
+      h += '</div></div>';
+    }
+    h += '</div></div>';
+
+    h += '<div class="cfg-field"><label for="evExpires">자동 종료 시간 <span style="font-weight:500;color:var(--muted)">(선택 · 미국 동부 시간)</span></label>';
+    h += '<input id="evExpires" type="datetime-local" value="' + esc(expLocalForInput_(e.expiresAt)) + '"></div>';
+    h += '<p class="ev-help">비우면 수동으로 끌 때까지 유지됩니다. 시간이 지나면 자동으로 성도님들께 평소 허브가 보입니다.</p>';
+
+    h += '<div class="ev-bypass"><label>관리자 우회 링크 (이벤트 중에도 허브 · 관리자 열기)</label>';
+    h += '<div class="ev-bypass-row"><input id="evBypassLink" type="text" readonly value="' + esc(bypassUrl_()) + '">';
+    h += '<button class="btn btn-outline" type="button" data-act="ev-copy-bypass">복사</button></div>';
+    h += '<p class="ev-help">이 주소를 즐겨찾기해 두면 이벤트가 켜져 있어도 허브를 바로 열 수 있습니다.</p></div>';
+
+    if (e.folderUrl) {
+      h += '<p class="ev-folder-link">업로드 파일 보관함: <a href="' + esc(e.folderUrl) + '" target="_blank" rel="noopener noreferrer">Google Drive 이벤트 폴더 열기</a></p>';
+    }
+
+    h += '<div class="save-row"><button class="btn btn-outline" type="button" data-act="ev-save"' + (state.evBusy ? ' disabled' : '') + '>' + (state.evBusy ? '저장 중…' : '이벤트 설정 저장') + '</button></div>';
+    return h;
+  }
+
+  function collectAdminEventInputs(){
+    if (state.adminTab !== 'event' || !state.adminEvent) return;
+    var e = state.adminEvent;
+    if ($('evTitle')) e.title = $('evTitle').value;
+    if ($('evUrl')) e.url = $('evUrl').value;
+    if ($('evRedirect')) e.redirectImmediate = $('evRedirect').checked;
+    if ($('evExpires')) e.expiresAt = String($('evExpires').value || '').slice(0, 16);
+  }
+
+  function setEventType(type){
+    if (!state.adminEvent) return;
+    if (type !== 'url' && type !== 'file') return;
+    collectAdminEventInputs();
+    state.adminEvent.type = type;
+    renderAdmin();
+  }
+
+  async function toggleEventMode(){
+    if (state.evBusy || !state.adminEvent) return;
+    if (state.evUpload && state.evUpload.busy) { toast('파일 업로드 중입니다. 잠시만 기다려 주세요.', 'error'); return; }
+    collectAdminEventInputs();
+    var e = state.adminEvent;
+    var prev = e.mode;
+    e.mode = (prev === 'on') ? 'off' : 'on';
+    if (e.mode === 'on') {
+      if (e.type === 'url' && !(e.url || '').trim()) { e.mode = prev; renderAdmin(); toast('링크(URL)를 먼저 입력해 주세요.', 'error'); return; }
+      if (e.type === 'file' && !e.fileId) { e.mode = prev; renderAdmin(); toast('파일을 먼저 업로드해 주세요.', 'error'); return; }
+    }
+    await saveEventConfig({ toggled: true, prevMode: prev });
+  }
+
+  async function saveEventConfig(opts){
+    opts = opts || {};
+    if (state.evBusy) return false;
+    collectAdminEventInputs();
+    var e = state.adminEvent;
+    if (!e) return false;
+    var payload = {
+      api: 'saveEvent',
+      pin: state.adminPin,
+      mode: e.mode,
+      type: e.type,
+      title: (e.title || '').trim(),
+      url: (e.url || '').trim(),
+      fileId: e.fileId || '',
+      fileName: e.fileName || '',
+      fileMime: e.fileMime || '',
+      fileSize: e.fileSize || 0,
+      expiresAt: expLocalForInput_(e.expiresAt),
+      redirectImmediate: e.redirectImmediate ? '1' : '0'
+    };
+    state.evBusy = true;
+    renderAdmin();
+    try {
+      var res = await apiCall(payload);
+      state.evBusy = false;
+      if (res && res.ok && res.event) {
+        var wasOn = e.mode === 'on';
+        state.adminEvent = Object.assign(defaultAdminEvent_(), res.event);
+        state.event = res.event;
+        renderAdmin();
+        if (opts.afterUpload) toast('파일을 업로드하고 저장했습니다.', 'ok');
+        else if (opts.toggled) toast(wasOn ? '이벤트 모드를 켰습니다. 이제 QR·NFC로 이벤트가 열립니다.' : '이벤트 모드를 껐습니다. 평소 허브가 보입니다.', 'ok');
+        else toast('이벤트 설정을 저장했습니다.', 'ok');
+        return true;
+      }
+      if (opts.prevMode && state.adminEvent) state.adminEvent.mode = opts.prevMode;
+      renderAdmin();
+      toast((res && res.error) || '저장하지 못했습니다.', 'error');
+      return false;
+    } catch (err) {
+      state.evBusy = false;
+      if (opts.prevMode && state.adminEvent) state.adminEvent.mode = opts.prevMode;
+      renderAdmin();
+      toast('서버에 연결하지 못했습니다.', 'error');
+      return false;
+    }
+  }
+
+  function bytesToBase64_(u8){
+    var chunk = 0x8000, parts = [];
+    for (var i = 0; i < u8.length; i += chunk) {
+      parts.push(String.fromCharCode.apply(null, u8.subarray(i, i + chunk)));
+    }
+    return btoa(parts.join(''));
+  }
+
+  async function handleEventFile_(file){
+    if (!file) return;
+    if (state.evBusy || (state.evUpload && state.evUpload.busy)) return;
+    var size = file.size || 0;
+    var name = file.name || 'event-file';
+    var mime = guessMime_(file);
+    collectAdminEventInputs();
+    if (!size) {
+      state.evUpload = { busy: false, progress: 0, name: name, size: 0, error: '빈 파일은 업로드할 수 없습니다.' };
+      renderAdmin();
+      return;
+    }
+    if (size > 20 * 1024 * 1024) {
+      state.evUpload = { busy: false, progress: 0, name: name, size: size, error: '파일이 너무 큽니다. 최대 20MB까지 올릴 수 있습니다. (' + fmtBytes_(size) + ')' };
+      renderAdmin();
+      toast('파일이 너무 큽니다. 최대 20MB까지 올릴 수 있습니다.', 'error');
+      return;
+    }
+    state.evUpload = { busy: true, progress: 0, name: name, size: size, error: '' };
+    renderAdmin();
+    try {
+      var start = await apiPost({ api: 'event_upload_start', pin: state.adminPin, fileName: name, mimeType: mime, size: size }, 45000);
+      if (!start || !start.ok) throw new Error((start && start.error) || '업로드를 시작하지 못했습니다.');
+      var uploadId = start.uploadId;
+      var chunkSize = start.chunkSize || 1048576;
+      var buf = new Uint8Array(await file.arrayBuffer());
+      var offset = 0;
+      var finalFile = null;
+      while (offset < buf.length) {
+        var slice = buf.subarray(offset, Math.min(offset + chunkSize, buf.length));
+        var b64 = bytesToBase64_(slice);
+        var attempt = 0, res = null;
+        while (true) {
+          try {
+            res = await apiPost({ api: 'event_upload_chunk', pin: state.adminPin, uploadId: uploadId, offset: offset, data: b64 }, 90000);
+          } catch (errPut) {
+            res = { ok: false, error: '네트워크 오류가 발생했습니다.' };
+          }
+          if (res && res.ok) break;
+          if (res && res.code === 'offset' && typeof res.offset === 'number') { offset = res.offset; res = null; break; }
+          if (res && res.code === 'session_expired') throw new Error(res.error || '업로드 세션이 만료되었습니다.');
+          attempt++;
+          if (attempt >= 2) throw new Error((res && res.error) || '업로드 중 오류가 발생했습니다.');
+          await sleep(1200);
+        }
+        if (res === null) continue;
+        if (res.done) { finalFile = res.file; break; }
+        offset += slice.length;
+        state.evUpload.progress = Math.round(Math.min(100, offset / size * 100));
+        renderAdmin();
+      }
+      if (!finalFile || !finalFile.fileId) throw new Error('업로드가 끝나지 않았습니다.');
+      var e = state.adminEvent;
+      e.fileId = finalFile.fileId;
+      e.fileName = finalFile.fileName || name;
+      e.fileMime = finalFile.fileMime || mime;
+      e.fileSize = finalFile.fileSize || size;
+      state.evUpload = { busy: false, progress: 100, name: name, size: size, error: '' };
+      var ok = await saveEventConfig({ afterUpload: true });
+      if (ok) { state.evUpload = null; renderAdmin(); }
+    } catch (err) {
+      state.evUpload = { busy: false, progress: 0, name: name, size: size, error: (err && err.message) || '업로드하지 못했습니다.' };
+      renderAdmin();
+      toast(state.evUpload.error, 'error');
+    }
+  }
+
+  async function removeEventFile(){
+    if (state.evBusy || !state.adminEvent) return;
+    if (!window.confirm('업로드된 이벤트 파일을 비울까요?\n(드라이브의 파일은 휴지통으로 이동합니다.)')) return;
+    collectAdminEventInputs();
+    var e = state.adminEvent;
+    var oldId = e.fileId;
+    e.fileId = ''; e.fileName = ''; e.fileMime = ''; e.fileSize = 0;
+    e.mode = 'off';
+    state.evUpload = null;
+    var ok = await saveEventConfig({});
+    if (ok && oldId) {
+      try { await apiCall({ api: 'deleteEventFile', pin: state.adminPin, fileId: oldId }); } catch (e2) {}
+    }
+  }
+
+  function fallbackCopy_(input){
+    if (!input) return false;
+    try {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, 9999);
+      return !!document.execCommand('copy');
+    } catch (e) { return false; }
+  }
+  function copyBypassLink(){
+    var val = bypassUrl_();
+    var input = $('evBypassLink');
+    function done(ok){ toast(ok ? '관리자 우회 링크를 복사했습니다.' : '복사하지 못했습니다. 링크를 길게 눌러 복사해 주세요.', ok ? 'ok' : 'error'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).then(function(){ done(true); }, function(){ done(fallbackCopy_(input)); });
+    } else {
+      done(fallbackCopy_(input));
+    }
+  }
+
+  function bindEventDropzone_(){
+    var zone = $('evDropZone');
+    if (!zone) return;
+    zone.addEventListener('dragover', function(ev){ ev.preventDefault(); zone.classList.add('drag'); });
+    zone.addEventListener('dragleave', function(ev){ ev.preventDefault(); zone.classList.remove('drag'); });
+    zone.addEventListener('drop', function(ev){
+      ev.preventDefault();
+      zone.classList.remove('drag');
+      var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (f) handleEventFile_(f);
+    });
+  }
+
   /* ── 이벤트 (문서 전체 위임) ── */
   document.addEventListener('click', function(ev){
     var el = ev.target && ev.target.closest ? ev.target.closest('[data-act]') : null;
@@ -1247,11 +1969,38 @@
     if (act === 'admin-login') { adminLogin(); return; }
     if (act === 'admin-tab') {
       if (state.adminTab === 'config') collectAdminConfigInputs();
+      if (state.adminTab === 'event') collectAdminEventInputs();
       state.adminTab = el.getAttribute('data-atab') || 'apps';
       state.adminEditing = null;
       renderAdmin();
+      var scroller = document.querySelector('#adminModal .modal-body');
+      if (scroller) scroller.scrollTop = 0;
       return;
     }
+    if (act === 'ev-hub') {
+      state.eventBypassed = true;
+      if (state.redirectTimer) { clearTimeout(state.redirectTimer); state.redirectTimer = null; }
+      try {
+        if (window.history && history.replaceState) {
+          var u = new URL(window.location.href);
+          u.searchParams.set('stay', '1');
+          history.replaceState(null, '', u.pathname + u.search + u.hash);
+        }
+      } catch (e) {}
+      leaveEventToHub_(false);
+      return;
+    }
+    if (act === 'ev-img-toggle') {
+      var fr = $('evImgFrame');
+      if (fr) fr.classList.toggle('zoomed');
+      return;
+    }
+    if (act === 'ev-toggle') { toggleEventMode(); return; }
+    if (act === 'ev-type') { setEventType(el.getAttribute('data-type')); return; }
+    if (act === 'ev-save') { saveEventConfig({}); return; }
+    if (act === 'ev-pick') { if ($('evFileInput')) $('evFileInput').click(); return; }
+    if (act === 'ev-file-remove') { removeEventFile(); return; }
+    if (act === 'ev-copy-bypass') { copyBypassLink(); return; }
     if (act === 'reload') { loadList(false); return; }
     if (act === 'toggle-more') {
       state.moreOpen = !state.moreOpen;
@@ -1298,6 +2047,19 @@
     if (t.id === 'aeColor' && $('aeColorText')) { $('aeColorText').value = t.value; }
     if (t.id === 'aeColorText' && /^#[0-9a-fA-F]{6}$/.test(t.value) && $('aeColor')) { $('aeColor').value = t.value; }
   });
+  document.addEventListener('change', function(ev){
+    var t = ev.target;
+    if (!t) return;
+    if (t.id === 'evFileInput' && t.files && t.files.length) {
+      handleEventFile_(t.files[0]);
+    }
+  });
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter' && ev.target && ev.target.id === 'evImgFrame') {
+      ev.target.classList.toggle('zoomed');
+      ev.preventDefault();
+    }
+  });
   document.addEventListener('keydown', function(ev){
     if (ev.key === 'Enter') {
       if (document.activeElement && document.activeElement.id === 'adminPinInput') { adminLogin(); ev.preventDefault(); }
@@ -1309,10 +2071,20 @@
   });
 
   /* ── 시작 ── */
-  loadSnapshot();
-  if (state.loaded) { state.loading = false; renderAll(); }
-  loadList(state.loaded);
-  setInterval(function(){ if (!document.hidden && state.adminOpen === false) loadList(true); }, 60000);
+  function startApp(){
+    state.eventBypassed = isBypassUrl_();
+    state.pendingAdmin = wantsAdmin_();
+    loadSnapshot();
+    if (state.eventBypassed) {
+      if (state.loaded) { state.loading = false; renderAll(); }
+      $('shell').style.display = '';
+    } else {
+      showBoot_();
+    }
+    loadList(state.eventBypassed && state.loaded);
+    setInterval(function(){ if (!document.hidden && state.adminOpen === false) loadList(true); }, 60000);
+  }
+  startApp();
 })();
 </script>
 </body>
