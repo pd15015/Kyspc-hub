@@ -601,6 +601,29 @@ function setSettingValue_(sheet, key, value) {
   sheet.getRange(sheet.getLastRow() + 1, 1, 1, 2).setNumberFormat('@').setValues([[key, value]]);
 }
 
+/** 여러 Settings 키를 한 번의 setValues 로 함께 쓴다 — 읽는 쪽이 일부만 새 값인 중간 상태를 보지 않도록. */
+function setSettingsMany_(sheet, pairs) {
+  var last = sheet.getLastRow();
+  var keys = [];
+  var vals = [];
+  if (last > 1) {
+    var data = sheet.getRange(2, 1, last - 1, 2).getValues();
+    for (var i = 0; i < data.length; i++) {
+      keys.push(String(data[i][0] || '').trim());
+      vals.push(data[i][1]);
+    }
+  }
+  for (var p = 0; p < pairs.length; p++) {
+    var idx = keys.indexOf(pairs[p][0]);
+    if (idx >= 0) vals[idx] = pairs[p][1];
+    else { keys.push(pairs[p][0]); vals.push(pairs[p][1]); }
+  }
+  if (!keys.length) return;
+  var rows = [];
+  for (var r = 0; r < keys.length; r++) rows.push([keys[r], vals[r]]);
+  sheet.getRange(2, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
+}
+
 function normalizeExpiryLocal_(v) {
   if (v === null || v === undefined || v === '') return '';
   if (Object.prototype.toString.call(v) === '[object Date]') {
@@ -748,16 +771,18 @@ function saveEvent_(params) {
   try {
     var ss = getSs_();
     var sheet = getOrCreateSheet_(ss, SETTINGS_SHEET, SETTINGS_HEADERS, false);
-    setSettingValue_(sheet, 'event_mode', ev.mode);
-    setSettingValue_(sheet, 'event_type', ev.type);
-    setSettingValue_(sheet, 'event_title', ev.title);
-    setSettingValue_(sheet, 'event_url', ev.url);
-    setSettingValue_(sheet, 'event_file_id', ev.fileId);
-    setSettingValue_(sheet, 'event_file_name', ev.fileName);
-    setSettingValue_(sheet, 'event_file_mime', ev.fileMime);
-    setSettingValue_(sheet, 'event_file_size', ev.fileId ? String(ev.fileSize || 0) : '0');
-    setSettingValue_(sheet, 'event_expires_at', ev.expiresAt);
-    setSettingValue_(sheet, 'event_redirect', ev.redirectImmediate ? '1' : '0');
+    setSettingsMany_(sheet, [
+      ['event_mode', ev.mode],
+      ['event_type', ev.type],
+      ['event_title', ev.title],
+      ['event_url', ev.url],
+      ['event_file_id', ev.fileId],
+      ['event_file_name', ev.fileName],
+      ['event_file_mime', ev.fileMime],
+      ['event_file_size', ev.fileId ? String(ev.fileSize || 0) : '0'],
+      ['event_expires_at', ev.expiresAt],
+      ['event_redirect', ev.redirectImmediate ? '1' : '0']
+    ]);
     return { ok: true, event: eventPayload_(ev) };
   } finally {
     try { lock.releaseLock(); } catch (e2) {}
